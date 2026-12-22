@@ -1,0 +1,533 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #f4f5f2;
+  background: #090b09;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  background: #090b09;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.app {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 80% 5%, #18351b38, transparent 35%),
+    #090b09;
+}
+
+.navbar {
+  height: 82px;
+  padding: 0 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.brand {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.brand span,
+.section-heading h2 span {
+  color: #b8fa43;
+}
+
+.nav-links {
+  display: flex;
+  gap: 35px;
+  color: #8d938a;
+  font-size: 13px;
+}
+
+.nav-links a:hover,
+.nav-links .active {
+  color: #b8fa43;
+}
+
+.login-btn {
+  border: 1px solid #b8fa43;
+  color: #b8fa43;
+  background: transparent;
+  padding: 11px 20px;
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.container {
+  width: 86%;
+  max-width: 1300px;
+  margin: auto;
+}
+
+.hero {
+  min-height: 490px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+.eyebrow,
+.section-tag {
+  color: #b8fa43;
+  font-size: 11px;
+  letter-spacing: 3px;
+  font-weight: 800;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #b8fa43;
+  border-radius: 50%;
+  margin-right: 9px;
+  box-shadow: 0 0 12px #b8fa43;
+}
+
+.hero h1 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(65px, 9vw, 120px);
+  font-weight: 900;
+  line-height: .86;
+  letter-spacing: -2px;
+  margin: 27px 0;
+}
+
+.hero h1 span {
+  color: #b8fa43;
+}
+
+.hero p {
+  color: #a1a69d;
+  font-size: 15px;
+  line-height: 1.9;
+  margin-bottom: 29px;
+}
+
+.explore-btn {
+  display: inline-block;
+  background: #b8fa43;
+  color: #11150b;
+  padding: 15px 23px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.hero-art {
+  width: 420px;
+  height: 390px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.orbit {
+  position: absolute;
+  border: 1px solid #b8fa4333;
+  border-radius: 50%;
+  transform: rotate(-25deg);
+}
+
+.orbit-one {
+  width: 330px;
+  height: 190px;
+}
+
+.orbit-two {
+  width: 240px;
+  height: 330px;
+}
+
+.cricket-ball {
+  width: 165px;
+  height: 165px;
+  display: grid;
+  place-items: center;
+  font-size: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #344e25, #101a0d 70%);
+  box-shadow: 0 0 80px #b8fa4320;
+}
+
+.hero-label {
+  position: absolute;
+  right: 0;
+  bottom: 35px;
+  font-size: 10px;
+  color: #b8fa43;
+  line-height: 1.8;
+  letter-spacing: 2px;
+  font-weight: 800;
+}
+
+.section {
+  padding: 75px 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 30px;
+}
+
+.section-heading h2 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 45px;
+  margin-top: 9px;
+  text-transform: uppercase;
+}
+
+.match-count {
+  color: #7e8679;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.message {
+  color: #b8fa43;
+  padding: 25px 0;
+  font-size: 14px;
+}
+
+.error {
+  color: #ff7777;
+}
+
+.match-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.match-card {
+  background: linear-gradient(135deg, #171b15, #10130f);
+  border: 1px solid #ffffff12;
+  padding: 25px;
+  border-radius: 7px;
+  transition: .25s ease;
+}
+
+.match-card:hover {
+  border-color: #b8fa4366;
+  transform: translateY(-4px);
+}
+
+.card-top,
+.card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.match-type,
+.card-bottom {
+  color: #828a7e;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.status {
+  color: #b8fa43;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.teams {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 35px 0;
+}
+
+.team {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.team-icon {
+  width: 53px;
+  height: 53px;
+  display: grid;
+  place-items: center;
+  background: #252e20;
+  border-radius: 50%;
+  font-size: 25px;
+}
+
+.versus {
+  color: #b8fa43;
+  font-weight: 900;
+  font-size: 12px;
+}
+
+.card-bottom {
+  border-top: 1px solid #ffffff12;
+  padding-top: 17px;
+}
+
+.card-bottom span:last-child {
+  color: #b8fa43;
+  font-weight: 800;
+}
+
+footer {
+  border-top: 1px solid #ffffff12;
+  padding: 30px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #7e8679;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 750px) {
+  .navbar {
+    height: auto;
+    padding: 20px 5%;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    gap: 22px;
+    padding-bottom: 5px;
+  }
+
+  .container {
+    width: 90%;
+  }
+
+  .hero {
+    min-height: 570px;
+    align-items: flex-start;
+    padding-top: 65px;
+  }
+
+  .hero-art {
+    position: absolute;
+    width: 230px;
+    height: 230px;
+    right: -35px;
+    bottom: 10px;
+    opacity: .55;
+  }
+
+  .orbit-one {
+    width: 190px;
+    height: 110px;
+  }
+
+  .orbit-two {
+    width: 140px;
+    height: 200px;
+  }
+
+  .cricket-ball {
+    width: 110px;
+    height: 110px;
+    font-size: 60px;
+  }
+
+  .match-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading h2 {
+    font-size: 37px;
+  }
+
+  footer {
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+}
+
+/* =================================
+   PREMIUM MATCH DETAILS & SCORECARD
+================================= */
+
+.match-details {
+  width: 100%;
+  max-width: 1100px;
+  margin: 50px auto;
+  padding: 30px;
+  background: #171b16;
+  border: 1px solid #30382a;
+  border-radius: 18px;
+  color: #f4f5ed;
+}
+
+.match-details > h2 {
+  font-size: 38px;
+  margin-top: 30px;
+  color: #d4ff3f;
+}
+
+.match-details > p {
+  color: #a5ad9b;
+  margin: 10px 0;
+}
+
+.innings-card {
+  margin-top: 30px;
+  padding: 25px;
+  background: #20251d;
+  border: 1px solid #343d2c;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.innings-card > h3 {
+  font-size: 24px;
+  margin-bottom: 12px;
+}
+
+.innings-card > h2 {
+  font-size: 36px;
+  color: #d4ff3f;
+  margin-bottom: 25px;
+}
+
+.innings-card > h2 span {
+  font-size: 17px;
+  color: #a5ad9b;
+}
+
+.innings-card h4 {
+  font-size: 17px;
+  margin: 25px 0 12px;
+  color: #d4ff3f;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.scorecard-table {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.scorecard-table table {
+  width: 100%;
+  min-width: 500px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.scorecard-table th {
+  padding: 14px 10px;
+  background: #30382a;
+  color: #d4ff3f;
+  font-size: 13px;
+}
+
+.scorecard-table td {
+  padding: 14px 10px;
+  border-bottom: 1px solid #343d2c;
+  color: #e6e9df;
+  font-size: 14px;
+}
+
+.scorecard-table td:first-child {
+  font-weight: 600;
+}
+
+.scorecard-table td small {
+  display: block;
+  margin-top: 5px;
+  color: #929b89;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.scorecard-table tr:hover td {
+  background: #293022;
+}
+
+.innings-card > p {
+  margin-top: 15px;
+  color: #a5ad9b;
+}
+
+.view-match-btn {
+  padding: 11px 18px;
+  background: #d4ff3f;
+  color: #151a10;
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.view-match-btn:hover {
+  background: #bce52d;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 600px) {
+  .match-details {
+    padding: 15px;
+    margin: 20px auto;
+  }
+
+  .match-details > h2 {
+    font-size: 27px;
+  }
+
+  .innings-card {
+    padding: 15px;
+  }
+
+  .innings-card > h2 {
+    font-size: 29px;
+  }
+}
+
