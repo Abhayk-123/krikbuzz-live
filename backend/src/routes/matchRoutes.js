@@ -1,28 +1,68 @@
 
 const express = require("express");
 const router = express.Router();
-
+const pool = require("../config/db");
 const {
     getMatches,
     getMatchDetails,
     getScorecard
 } = require("../services/cricketService");
 
-// Get cricket matches
+const {
+    saveMatchesToDatabase
+} = require("../services/matchStorageService");
+
+// Get cricket matches and save them in PostgreSQL
 router.get("/", async (req, res) => {
     try {
-        const matches = await getMatches();
-        res.status(200).json(matches);
+        const payload = await getMatches();
+
+        const matches = Array.isArray(payload)
+            ? payload
+            : payload.data || payload.matches || [];
+
+        if (!Array.isArray(matches)) {
+            throw new Error("Unexpected cricket API response format");
+        }
+
+        await saveMatchesToDatabase(matches);
+
+        res.status(200).json(payload);
+
     } catch (error) {
         console.error("Matches API error:", error.message);
+
         res.status(error.response?.status || 500).json({
-            error: "Unable to fetch matches",
+            error: "Unable to fetch and store matches",
             details: error.response?.data || error.message
         });
     }
 });
 
-// Get one match
+// Get one cricket match
+// Get stored matches directly from PostgreSQL
+router.get("/stored", async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT *
+             FROM matches
+             ORDER BY updated_at DESC`
+        );
+
+        res.status(200).json({
+            success: true,
+            count: result.rows.length,
+            data: result.rows
+        });
+
+    } catch (error) {
+        console.error("Database matches error:", error.message);
+
+        res.status(500).json({
+            error: "Unable to retrieve stored matches"
+        });
+    }
+});
 router.get("/:id", async (req, res) => {
     try {
         const match = await getMatchDetails(req.params.id);
@@ -49,4 +89,3 @@ router.get("/:id/scorecard", async (req, res) => {
 });
 
 module.exports = router;
-
