@@ -101,16 +101,16 @@ io.on("connection", (socket) => {
     });
 });
 
-const PORT = process.env.PORT || 5000;
+if (!process.env.VERCEL) {
+    const PORT = process.env.PORT || 5000;
 
+    server.listen(PORT, () => {
+        console.log(`Krikbuzz Live Backend running on port ${PORT}`);
+        console.log("WebSocket server is ready");
 
-server.listen(PORT, () => {
-    console.log(`Krikbuzz Live Backend running on port ${PORT}`);
-    console.log("WebSocket server is ready");
+        refreshMatches();
+        setInterval(refreshMatches, 60 * 1000);
+    });
+}
 
-    // Refresh matches immediately when the server starts
-    refreshMatches();
-
-    // Automatically refresh every 60 seconds
-    setInterval(refreshMatches, 60 * 1000);
-});
+module.exports = app;
