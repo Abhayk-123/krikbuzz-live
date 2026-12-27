@@ -5,7 +5,8 @@ const pool = require("../config/db");
 const {
     getMatches,
     getMatchDetails,
-    getScorecard
+    getScorecard,
+    getDeliveries
 } = require("../services/cricketService");
 
 const {
@@ -26,7 +27,12 @@ router.get("/", async (req, res) => {
         }
 
         await saveMatchesToDatabase(matches);
+            const io = req.app.get("io");
 
+io.emit("matches_updated", {
+    message: "Cricket matches have been updated!",
+    timestamp: new Date()
+});
         res.status(200).json(payload);
 
     } catch (error) {
@@ -83,6 +89,18 @@ router.get("/:id/scorecard", async (req, res) => {
     } catch (error) {
         res.status(error.response?.status || 500).json({
             error: "Unable to fetch scorecard",
+            details: error.response?.data || error.message
+        });
+    }
+});
+// Get ball-by-ball deliveries
+router.get("/:id/deliveries", async (req, res) => {
+    try {
+        const deliveries = await getDeliveries(req.params.id);
+        res.status(200).json(deliveries);
+    } catch (error) {
+        res.status(error.response?.status || 500).json({
+            error: "Unable to fetch ball-by-ball deliveries",
             details: error.response?.data || error.message
         });
     }

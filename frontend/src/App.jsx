@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import socket from "./socket";
+import chatSocket from "./chatSocket";
 
 function App() {
   const [matches, setMatches] = useState([]);
@@ -10,7 +11,51 @@ function App() {
 
   const [selectedMatch, setSelectedMatch] = useState(null);
   const [scorecard, setScorecard] = useState([]);
-  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [deliveries, setDeliveries] = useState([]);
+const [deliveriesLoading, setDeliveriesLoading] = useState(false);
+const [deliveriesError, setDeliveriesError] = useState("");
+// Match chat states
+const [chatMessages, setChatMessages] = useState([]);
+const [chatInput, setChatInput] = useState("");
+const [chatLoading, setChatLoading] = useState(false);
+const [chatError, setChatError] = useState("");
+const [chatSending, setChatSending] = useState(false); 
+// Ask Match AI states
+const [aiQuestion, setAiQuestion] = useState("");
+const [aiAnswer, setAiAnswer] = useState("");
+const [aiError, setAiError] = useState("");
+const [aiLoading, setAiLoading] = useState(false);
+// AI Commentary states
+const [commentary, setCommentary] = useState("");
+const [commentaryError, setCommentaryError] = useState("");
+const [commentaryLoading, setCommentaryLoading] = useState(false);
+
+// Prediction states
+const [predictionMatch, setPredictionMatch] = useState("");
+const [predictionInnings, setPredictionInnings] = useState(1);
+const [predictionOver, setPredictionOver] = useState(1);
+const [predictionBucket, setPredictionBucket] = useState("0-5");
+const [predictionMessage, setPredictionMessage] = useState("");
+const [predictionError, setPredictionError] = useState("");
+const [predictionLoading, setPredictionLoading] = useState(false);
+ 
+const [myPredictions, setMyPredictions] = useState([]);
+// Admin dashboard states
+const [adminMatch, setAdminMatch] = useState("");
+const [adminInnings, setAdminInnings] = useState(1);
+const [adminOver, setAdminOver] = useState(1);
+const [adminRuns, setAdminRuns] = useState("");
+const [adminMessage, setAdminMessage] = useState("");
+const [adminError, setAdminError] = useState("");
+const [adminLoading, setAdminLoading] = useState(false);
+
+// Leaderboard states
+const [leaderboard, setLeaderboard] = useState([]);
+const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+const [leaderboardError, setLeaderboardError] = useState("");
+const [historyLoading, setHistoryLoading] = useState(false);
+const [historyError, setHistoryError] = useState("");
+const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
 
   // Authentication states
@@ -30,34 +75,46 @@ function App() {
   });
 
   // Fetch cricket matches
-  useEffect(() => {
-    fetch("http://127.0.0.1:5000/api/matches/stored")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Unable to load matches");
-        }
-        return response.json();
-      })
-      .then((data) => {
-        const rows = Array.isArray(data.data) ? data.data : [];
+  // Function to fetch cricket matches
+async function fetchMatches() {
+  try {
+    const response = await fetch(
+      "http://127.0.0.1:5000/api/matches/stored"
+    );
 
-        const list = rows.map((row) => ({
-          ...row.match_info,
-          id: row.id,
-          teams: row.match_info?.teams || [
-            { name: row.team_a },
-            { name: row.team_b }
-          ],
-          innings: row.score?.innings || [],
-          result: row.score?.result || null
-        }));
+    if (!response.ok) {
+      throw new Error("Unable to load matches");
+    }
 
-        setMatches(list);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+    const data = await response.json();
 
+    const rows = Array.isArray(data.data) ? data.data : [];
+
+    const list = rows.map((row) => ({
+      ...row.match_info,
+      id: row.id,
+        status: row.status,
+      teams: row.match_info?.teams || [
+        { name: row.team_a },
+        { name: row.team_b }
+      ],
+      innings: row.score?.innings || [],
+      result: row.score?.result || null
+    }));
+
+    setMatches(list);
+    setError("");
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// Fetch matches when website opens
+useEffect(() => {
+  fetchMatches();
+}, []);
   // WebSocket connection
   useEffect(() => {
     socket.on("connect", () => {
@@ -67,16 +124,22 @@ function App() {
     socket.on("connection_test", (data) => {
       console.log("BACKEND MESSAGE:", data.message);
     });
+    socket.on("matches_updated", () => {
+  console.log("New cricket matches received!");
+
+  fetchMatches();
+});
 
     socket.on("disconnect", () => {
       console.log("Krikbuzz WebSocket Disconnected");
     });
 
     return () => {
-      socket.off("connect");
-      socket.off("connection_test");
-      socket.off("disconnect");
-    };
+  socket.off("connect");
+  socket.off("connection_test");
+  socket.off("disconnect");
+  socket.off("matches_updated");
+};
   }, []);
 
   // Signup and Login
@@ -153,14 +216,389 @@ function App() {
     setAuthPassword("");
     setAuthMessage("You have been logged out.");
   }
+// Submit match prediction
+async function handlePredictionSubmit(e) {
+  e.preventDefault();
 
+  setPredictionMessage("");
+  setPredictionError("");
+  setPredictionLoading(true);
+
+  try {
+    const token = sessionStorage.getItem("krikbuzz_token");
+
+    const response = await fetch(
+      "http://127.0.0.1:5000/api/predictions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          matchId: predictionMatch,
+          innings: Number(predictionInnings),
+          overNumber: Number(predictionOver),
+          bucket: predictionBucket
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Prediction submission failed");
+    }
+
+    setPredictionMessage(data.message);
+    await fetchMyPredictions();
+  } catch (error) {
+    setPredictionError(error.message);
+  } finally {
+    setPredictionLoading(false);
+  }
+}
+  // Fetch logged-in user's prediction history
+async function fetchMyPredictions() {
+  setHistoryLoading(true);
+  setHistoryError("");
+
+  try {
+    const token = sessionStorage.getItem("krikbuzz_token");
+
+    const response = await fetch(
+      "http://127.0.0.1:5000/api/predictions/my",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to load predictions");
+    }
+
+    setMyPredictions(data.predictions || []);
+  } catch (error) {
+    setHistoryError(error.message);
+  } finally {
+    setHistoryLoading(false);
+  }
+}
+// Load prediction history when user logs in
+useEffect(() => {
+  if (user) {
+    fetchMyPredictions();
+  } else {
+    setMyPredictions([]);
+  }
+}, [user]);
+// Join selected match chat and receive messages
+
+useEffect(() => {
+  if (!selectedMatch || !user) {
+    setChatMessages([]);
+    return;
+  }
+
+  const matchId = selectedMatch.id;
+
+  setChatMessages([]);
+  setChatError("");
+  setChatLoading(true);
+
+  function joinRoom() {
+    chatSocket.emit("join_match", { matchId });
+  }
+
+  function handleChatHistory(data) {
+    if (data.matchId === matchId) {
+      setChatMessages(data.messages || []);
+      setChatLoading(false);
+    }
+  }
+
+  function handleNewMessage(message) {
+    if (message.match_id === matchId) {
+      setChatMessages((previous) => [...previous, message]);
+    }
+  }
+
+  function handleChatError(data) {
+    setChatError(data.message || "Chat error");
+    setChatLoading(false);
+  }
+
+  chatSocket.on("chat_history", handleChatHistory);
+  chatSocket.on("new_message", handleNewMessage);
+  chatSocket.on("chat_error", handleChatError);
+
+  if (chatSocket.connected) {
+    joinRoom();
+  } else {
+    chatSocket.once("connect", joinRoom);
+  }
+
+  return () => {
+    chatSocket.off("connect", joinRoom);
+    chatSocket.off("chat_history", handleChatHistory);
+    chatSocket.off("new_message", handleNewMessage);
+    chatSocket.off("chat_error", handleChatError);
+  };
+}, [selectedMatch, user]);
+
+// Send match chat message
+function handleChatSubmit(e) {
+  e.preventDefault();
+
+  if (!chatInput.trim() || !selectedMatch || !user) {
+    return;
+  }
+
+  if (!chatSocket.connected) {
+    setChatError("Chat connection lost. Please refresh.");
+    return;
+  }
+
+  setChatSending(true);
+  setChatError("");
+
+  chatSocket.emit("send_message", {
+    matchId: selectedMatch.id,
+    message: chatInput.trim()
+  });
+
+  setChatInput("");
+  setChatSending(false);
+}
+
+// Connect authenticated users to match chat
+useEffect(() => {
+  if (!user) {
+    chatSocket.disconnect();
+    return;
+  }
+
+  const token = sessionStorage.getItem("krikbuzz_token");
+
+  if (!token) {
+    console.error("CHAT ERROR: JWT token not found in sessionStorage");
+    return;
+  }
+
+  // Set authentication BEFORE connecting
+chatSocket.auth = (callback) => {
+  const latestToken = sessionStorage.getItem("krikbuzz_token");
+  callback({ token: latestToken });
+};
+  function handleChatConnect() {
+    console.log("CHAT CONNECTED:", chatSocket.id);
+  }
+
+  function handleChatConnectError(error) {
+    console.error("CHAT CONNECTION ERROR:", error.message);
+  }
+
+  chatSocket.on("connect", handleChatConnect);
+  chatSocket.on("connect_error", handleChatConnectError);
+console.log("CHAT TOKEN EXISTS:", !!token);
+console.log("CHAT TOKEN LENGTH:", token?.length);
+console.log("CHAT AUTH OBJECT:", chatSocket.auth);
+  chatSocket.connect();
+
+  return () => {
+    chatSocket.off("connect", handleChatConnect);
+    chatSocket.off("connect_error", handleChatConnectError);
+    chatSocket.disconnect();
+  };
+}, [user]);
+
+// Ask Match AI
+async function handleAskAI(e) {
+  e.preventDefault();
+
+  if (!aiQuestion.trim() || !selectedMatch) {
+    return;
+  }
+
+  setAiLoading(true);
+  setAiError("");
+  setAiAnswer("");
+
+  const matchData = {
+    teamA: selectedMatch.teams?.[0]?.name || "Team A",
+    teamB: selectedMatch.teams?.[1]?.name || "Team B",
+    format: selectedMatch.format || "Cricket",
+    score: selectedMatch.innings?.map(
+      (item) => `${item.runs}/${item.wickets}`
+    ).join(" | ") || "Score unavailable",
+    result: selectedMatch.result || "Result unavailable",
+    competition: selectedMatch.competition?.name || "Unknown"
+  };
+
+  try {
+    const response = await fetch(
+      "http://127.0.0.1:5000/api/commentary/ask",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          matchData,
+          question: aiQuestion.trim()
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to get AI answer");
+    }
+
+    setAiAnswer(data.answer);
+    setAiQuestion("");
+  } catch (error) {
+    setAiError(error.message);
+  } finally {
+    setAiLoading(false);
+  }
+}
+
+// Generate AI Cricket Commentary
+async function handleGenerateCommentary() {
+  if (!selectedMatch) return;
+
+  setCommentaryLoading(true);
+  setCommentaryError("");
+  setCommentary("");
+
+  const matchData = {
+    teamA: selectedMatch.teams?.[0]?.name || "Team A",
+    teamB: selectedMatch.teams?.[1]?.name || "Team B",
+    format: selectedMatch.format || "Cricket",
+    score: selectedMatch.innings?.map(
+      (item) => `${item.runs}/${item.wickets}`
+    ).join(" | ") || "Score unavailable",
+    result: selectedMatch.result || "Result unavailable",
+    competition: selectedMatch.competition?.name || "Unknown"
+  };
+
+  try {
+    const response = await fetch(
+      "http://127.0.0.1:5000/api/commentary",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ matchData })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to generate commentary");
+    }
+
+    setCommentary(data.commentary);
+  } catch (error) {
+    setCommentaryError(error.message);
+  } finally {
+    setCommentaryLoading(false);
+  }
+}
+// Fetch leaderboard
+async function fetchLeaderboard() {
+  setLeaderboardLoading(true);
+  setLeaderboardError("");
+
+  try {
+    const response = await fetch(
+      "http://127.0.0.1:5000/api/predictions/leaderboard"
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to load leaderboard");
+    }
+
+    setLeaderboard(data.leaderboard || []);
+  } catch (error) {
+    setLeaderboardError(error.message);
+  } finally {
+    setLeaderboardLoading(false);
+  }
+}
+
+// Load leaderboard
+// Admin submits actual over result
+async function handleAdminResultSubmit(e) {
+  e.preventDefault();
+
+  setAdminMessage("");
+  setAdminError("");
+  setAdminLoading(true);
+
+  try {
+    const token = sessionStorage.getItem("krikbuzz_token");
+
+    const response = await fetch(
+      "http://127.0.0.1:5000/api/predictions/result",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          matchId: adminMatch,
+          innings: Number(adminInnings),
+          overNumber: Number(adminOver),
+          totalRuns: Number(adminRuns)
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to submit over result");
+    }
+
+    setAdminMessage(data.message || "Over result submitted successfully!");
+    setAdminRuns("");
+
+    await fetchLeaderboard();
+    await fetchMyPredictions();
+
+  } catch (error) {
+    setAdminError(error.message);
+  } finally {
+    setAdminLoading(false);
+  }
+}
+useEffect(() => {
+  fetchLeaderboard();
+}, []);
   // Open match details
   async function openMatchDetails(match) {
     setSelectedMatch(match);
     setScorecard([]);
+    setDeliveries([]);
     setDetailsError("");
-    setDetailsLoading(true);
+    setDeliveriesError("");
 
+    setDetailsLoading(true);
+    setDeliveriesLoading(true);
+
+    // Fetch scorecard
     try {
       const response = await fetch(
         `http://127.0.0.1:5000/api/matches/${match.id}/scorecard`
@@ -180,14 +618,49 @@ function App() {
     } finally {
       setDetailsLoading(false);
     }
+
+    // Fetch ball-by-ball deliveries
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:5000/api/matches/${match.id}/deliveries`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.details?.error?.message ||
+          data.error ||
+          "Unable to load ball-by-ball data"
+        );
+      }
+
+      setDeliveries(
+        Array.isArray(data.data)
+          ? data.data
+          : Array.isArray(data.deliveries)
+            ? data.deliveries
+            : Array.isArray(data)
+              ? data
+              : []
+      );
+    } catch (err) {
+      setDeliveriesError(err.message);
+    } finally {
+      setDeliveriesLoading(false);
+    }
   }
 
   // Close match details
-  function closeMatchDetails() {
+ function closeMatchDetails() {
     setSelectedMatch(null);
     setScorecard([]);
+    setDeliveries([]);
     setDetailsError("");
-  }
+    setDeliveriesError("");
+    setDetailsLoading(false);
+    setDeliveriesLoading(false);
+}
 
   return (
     <div className="app">
@@ -203,6 +676,9 @@ function App() {
           <a href="#matches">Matches</a>
           <a href="#predictions">Predictions</a>
           <a href="#leaderboard">Leaderboard</a>
+          {user?.role === "admin" && (
+  <a href="#admin">Admin</a>
+)}
         </div>
 
        {user ? (
@@ -490,8 +966,14 @@ function App() {
                       </span>
 
                       <span className="status">
-                        {match.result ? "COMPLETED" : "MATCH"}
-                      </span>
+  {String(match.status || "").toLowerCase() === "live"
+    ? "LIVE"
+    : String(match.status || "").toLowerCase() === "upcoming"
+      ? "UPCOMING"
+      : String(match.status || "").toLowerCase() === "completed" || match.result
+        ? "COMPLETED"
+        : "STATUS UNKNOWN"}
+</span>
 
                     </div>
 
@@ -560,7 +1042,269 @@ function App() {
               </div>
 
             </section>
+                    {/* Predictions Section */}
+<section className="section" id="predictions">
 
+  <div className="section-heading">
+    <div>
+      <span className="section-tag">PREDICT & WIN</span>
+      <h2>Match Predictions<span>.</span></h2>
+    </div>
+  </div>
+
+  <div className="innings-card">
+    <form onSubmit={handlePredictionSubmit}>
+
+      <label>Select Match</label>
+      <select
+        value={predictionMatch}
+        onChange={(e) => setPredictionMatch(e.target.value)}
+        required
+      >
+        <option value="">Choose a match</option>
+        {matches.map((match) => (
+          <option key={match.id} value={match.id}>
+            {match.teams?.map((team) => team.name).join(" vs ")}
+          </option>
+        ))}
+      </select>
+
+      <label>Innings</label>
+      <select
+        value={predictionInnings}
+        onChange={(e) => setPredictionInnings(e.target.value)}
+      >
+        <option value={1}>1st Innings</option>
+        <option value={2}>2nd Innings</option>
+      </select>
+
+      <label>Over Number</label>
+      <input
+        type="number"
+        min="1"
+        max="50"
+        value={predictionOver}
+        onChange={(e) => setPredictionOver(e.target.value)}
+        required
+      />
+
+      <label>Predict Runs</label>
+      <select
+        value={predictionBucket}
+        onChange={(e) => setPredictionBucket(e.target.value)}
+      >
+        <option value="0-5">0–5 Runs</option>
+        <option value="6-10">6–10 Runs</option>
+        <option value="11-15">11–15 Runs</option>
+        <option value="16+">16+ Runs</option>
+      </select>
+
+      {!user && (
+        <p className="message">
+          Please sign in before submitting a prediction.
+        </p>
+      )}
+
+      {predictionMessage && (
+        <p className="message">{predictionMessage}</p>
+      )}
+
+      {predictionError && (
+        <p className="message error">{predictionError}</p>
+      )}
+
+      <button
+        type="submit"
+        className="login-btn"
+        disabled={!user || predictionLoading}
+      >
+        {predictionLoading ? "SUBMITTING..." : "SUBMIT PREDICTION ↗"}
+      </button>
+      <div className="prediction-history">
+
+  <h3>My Prediction History</h3>
+
+  {historyLoading && (
+    <p className="message">Loading predictions...</p>
+  )}
+
+  {historyError && (
+    <p className="message error">{historyError}</p>
+  )}
+
+  {!historyLoading && !historyError && myPredictions.length === 0 && (
+    <p className="message">No predictions yet.</p>
+  )}
+
+  {myPredictions.map((prediction) => (
+    <div className="innings-card" key={prediction.id}>
+
+<p>
+  <strong>Match:</strong>{" "}
+  {matches.find((match) => match.id === prediction.match_id)
+    ?.teams?.map((team) => team.name).join(" vs ") || prediction.match_id}
+</p>
+      <p><strong>Innings:</strong> {prediction.innings}</p>
+      <p><strong>Over:</strong> {prediction.over_number}</p>
+      <p><strong>Predicted Runs:</strong> {prediction.bucket}</p>
+      <p><strong>Points:</strong> {prediction.points}</p>
+
+    </div>
+  ))}
+
+</div>
+
+    </form>
+  </div>
+
+</section>
+{/* LEADERBOARD SECTION */}
+<section className="section" id="leaderboard">
+
+  <div className="section-heading">
+    <div>
+      <span className="section-tag">TOP PLAYERS</span>
+      <h2>Leaderboard<span>.</span></h2>
+    </div>
+  </div>
+
+  <div className="innings-card leaderboard-card">
+
+    {leaderboardLoading && (
+      <p className="message">Loading leaderboard...</p>
+    )}
+
+    {leaderboardError && (
+      <p className="message error">{leaderboardError}</p>
+    )}
+
+    {!leaderboardLoading && !leaderboardError && (
+      <div className="leaderboard-list">
+
+        {leaderboard.map((player) => (
+          <div className="leaderboard-row" key={player.id}>
+
+            <div className="leaderboard-rank">
+              {player.rank === 1 ? "🥇" :
+               player.rank === 2 ? "🥈" :
+               player.rank === 3 ? "🥉" :
+               `#${player.rank}`}
+            </div>
+
+            <div className="leaderboard-player">
+              <h3>{player.name}</h3>
+              <p>
+                {player.correct_predictions} correct predictions
+                {" · "}
+                {player.total_predictions} total
+              </p>
+            </div>
+
+            <div className="leaderboard-points">
+              {player.total_points}
+              <span>PTS</span>
+            </div>
+
+          </div>
+        ))}
+
+        {leaderboard.length === 0 && (
+          <p className="message">No players on the leaderboard yet.</p>
+        )}
+
+      </div>
+    )}
+
+  </div>
+</section>
+{/* ADMIN DASHBOARD */}
+{user?.role === "admin" && (
+  <section className="section" id="admin">
+
+    <div className="section-heading">
+      <div>
+        <span className="section-tag">CONTROL CENTRE</span>
+        <h2>Admin Dashboard<span>.</span></h2>
+      </div>
+    </div>
+
+    <div className="innings-card admin-card">
+
+      <h3>Submit Actual Over Result</h3>
+
+      <p>
+        Enter the actual runs scored in an over to calculate
+        prediction points.
+      </p>
+
+      <form onSubmit={handleAdminResultSubmit}>
+
+        <label>Select Match</label>
+        <select
+          value={adminMatch}
+          onChange={(e) => setAdminMatch(e.target.value)}
+          required
+        >
+          <option value="">Choose a match</option>
+
+          {matches.map((match) => (
+            <option key={match.id} value={match.id}>
+              {match.teams?.map((team) => team.name).join(" vs ")}
+            </option>
+          ))}
+        </select>
+
+        <label>Innings</label>
+        <select
+          value={adminInnings}
+          onChange={(e) => setAdminInnings(e.target.value)}
+        >
+          <option value={1}>1st Innings</option>
+          <option value={2}>2nd Innings</option>
+        </select>
+
+        <label>Over Number</label>
+        <input
+          type="number"
+          min="1"
+          max="50"
+          value={adminOver}
+          onChange={(e) => setAdminOver(e.target.value)}
+          required
+        />
+
+        <label>Actual Runs Scored</label>
+        <input
+          type="number"
+          min="0"
+          value={adminRuns}
+          onChange={(e) => setAdminRuns(e.target.value)}
+          required
+        />
+
+        {adminMessage && (
+          <p className="message">{adminMessage}</p>
+        )}
+
+        {adminError && (
+          <p className="message error">{adminError}</p>
+        )}
+
+        <button
+          type="submit"
+          className="login-btn"
+          disabled={adminLoading}
+        >
+          {adminLoading
+            ? "SUBMITTING..."
+            : "SUBMIT RESULT & CALCULATE POINTS ↗"}
+        </button>
+
+      </form>
+
+    </div>
+  </section>
+)}
             {/* Footer */}
             <footer>
 
@@ -608,12 +1352,63 @@ function App() {
             {selectedMatch.result && (
               <h3>{selectedMatch.result}</h3>
             )}
+              {/* Ball-by-Ball Section */}
+<div className="innings-card">
+  <h3>Ball-by-Ball Commentary</h3>
 
-            {detailsLoading && (
-              <p className="message">
-                Loading scorecard...
-              </p>
-            )}
+  {deliveriesLoading && (
+    <p className="message">
+      Loading ball-by-ball data...
+    </p>
+  )}
+
+  {deliveriesError && (
+  <p className="message">
+    Ball-by-ball commentary will be available in our Live Match Centre. Stay tuned!
+  </p>
+)}
+
+  {!deliveriesLoading &&
+    !deliveriesError &&
+    deliveries.length === 0 && (
+      <p className="message">
+        No ball-by-ball data available for this match.
+      </p>
+    )}
+</div>
+
+{/* AI CRICKET COMMENTARY */}
+<div className="innings-card match-chat">
+  <h3>AI Cricket Commentary 🎙️</h3>
+
+  <p>Experience exciting AI-generated cricket commentary.</p>
+
+  <button
+    className="login-btn"
+    onClick={handleGenerateCommentary}
+    disabled={commentaryLoading}
+  >
+    {commentaryLoading ? "GENERATING..." : "GENERATE COMMENTARY ↗"}
+  </button>
+
+  {commentaryError && (
+    <p className="message error">{commentaryError}</p>
+  )}
+
+  {commentary && (
+    <div className="chat-message">
+      <strong>KRIKBUZZ AI COMMENTATOR</strong>
+      <p>{commentary}</p>
+    </div>
+  )}
+</div>
+
+{detailsLoading && (
+  <p className="message">
+    Loading scorecard...
+  </p>
+)}
+           
 
             {detailsError && (
               <p className="message error">
@@ -737,6 +1532,115 @@ function App() {
               </div>
 
             ))}
+            {/* MATCH CHAT */}
+            {/* ASK MATCH AI */}
+<div className="innings-card match-chat">
+
+  <h3>Ask Match AI 🤖</h3>
+
+  <p>
+    Your personal AI cricket expert. Ask anything about this match.
+  </p>
+
+  <form onSubmit={handleAskAI}>
+
+    <input
+      type="text"
+      placeholder="Ask about this match..."
+      value={aiQuestion}
+      onChange={(e) => setAiQuestion(e.target.value)}
+      maxLength={500}
+      required
+    />
+
+    <button
+      type="submit"
+      className="login-btn"
+      disabled={aiLoading || !aiQuestion.trim()}
+    >
+      {aiLoading ? "THINKING..." : "ASK AI ↗"}
+    </button>
+
+  </form>
+
+  {aiError && (
+    <p className="message error">{aiError}</p>
+  )}
+
+  {aiAnswer && (
+    <div className="chat-message">
+      <strong>KRikbuzz AI</strong>
+      <p>{aiAnswer}</p>
+    </div>
+  )}
+
+</div>
+<div className="innings-card match-chat">
+
+  <h3>Match Chat 💬</h3>
+
+  <p>Discuss this match with other cricket fans.</p>
+
+  {!user ? (
+    <p className="message">
+      Please sign in to join the match conversation.
+    </p>
+  ) : (
+    <>
+      <div className="chat-messages">
+
+        {chatLoading && (
+          <p className="message">Loading chat messages...</p>
+        )}
+
+        {!chatLoading && chatMessages.length === 0 && (
+          <p className="message">
+            No messages yet. Start the conversation!
+          </p>
+        )}
+
+        {chatMessages.map((message) => (
+          <div className="chat-message" key={message.id}>
+            <strong>{message.username || "User"}</strong>
+
+            <p>{message.message}</p>
+
+            <small>
+              {new Date(message.created_at).toLocaleTimeString()}
+            </small>
+          </div>
+        ))}
+
+      </div>
+
+      {chatError && (
+        <p className="message error">{chatError}</p>
+      )}
+
+      <form onSubmit={handleChatSubmit} className="chat-form">
+
+        <input
+          type="text"
+          placeholder="Write your message..."
+          value={chatInput}
+          onChange={(e) => setChatInput(e.target.value)}
+          maxLength={1000}
+          required
+        />
+
+        <button
+          type="submit"
+          className="login-btn"
+          disabled={!chatInput.trim() || chatSending}
+        >
+          SEND ↗
+        </button>
+
+      </form>
+    </>
+  )}
+
+</div>
 
           </section>
 

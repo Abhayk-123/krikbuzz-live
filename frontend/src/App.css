@@ -647,3 +647,211 @@ footer {
   }
 }
 
+/* =================================
+   PREDICTION FORM & HISTORY
+================================= */
+
+#predictions .innings-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 650px;
+  margin: auto;
+}
+
+#predictions .innings-card form label {
+  color: #d4ff3f;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+#predictions .innings-card form select,
+#predictions .innings-card form input {
+  width: 100%;
+  padding: 14px;
+  background: #151a14;
+  border: 1px solid #39443c;
+  border-radius: 7px;
+  color: white;
+  font-size: 14px;
+  outline: none;
+}
+
+#predictions .innings-card form select:focus,
+#predictions .innings-card form input:focus {
+  border-color: #b8fa43;
+}
+
+#predictions .innings-card form .login-btn {
+  margin-top: 15px;
+  padding: 15px;
+}
+
+#predictions .innings-card form .login-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.prediction-history {
+  margin-top: 35px;
+}
+
+.prediction-history > h3 {
+  color: #d4ff3f;
+  font-size: 23px;
+  margin-bottom: 20px;
+}
+
+.prediction-history .innings-card {
+  max-width: 650px;
+  margin: 15px auto;
+}
+
+.prediction-history .innings-card p {
+  margin: 12px 0;
+  color: #c6cebd;
+}
+
+.prediction-history .innings-card strong {
+  color: #d4ff3f;
+}
+
+@media (max-width: 600px) {
+  #predictions .innings-card {
+    padding: 18px;
+  }
+
+  .prediction-history > h3 {
+    font-size: 20px;
+  }
+}
+
+/* =================================
+   LEADERBOARD SECTION
+================================= */
+
+.leaderboard-card {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 25px;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  background: #151a14;
+  border: 1px solid #39443c;
+  border-radius: 10px;
+  transition: 0.25s ease;
+}
+
+.leaderboard-row:hover {
+  border-color: #b8fa43;
+  transform: translateY(-2px);
+}
+
+.leaderboard-rank {
+  min-width: 45px;
+  font-size: 25px;
+  font-weight: 800;
+  color: #d4ff3f;
+}
+
+.leaderboard-player {
+  flex: 1;
+}
+
+.leaderboard-player h3 {
+  color: #f4f5f2;
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+
+.leaderboard-player p {
+  color: #9da99b;
+  font-size: 12px;
+  margin: 0;
+}
+
+.leaderboard-points {
+  color: #d4ff3f;
+  font-size: 27px;
+  font-weight: 900;
+  text-align: right;
+}
+
+.leaderboard-points span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+@media (max-width: 600px) {
+  .leaderboard-card {
+    padding: 12px;
+  }
+
+  .leaderboard-row {
+    gap: 12px;
+    padding: 15px 10px;
+  }
+
+  .leaderboard-player h3 {
+    font-size: 14px;
+  }
+
+  .leaderboard-points {
+    font-size: 21px;
+  }
+}
+
+/* ADMIN DASHBOARD */
+
+.admin-card {
+  max-width: 750px;
+  margin: 0 auto;
+  padding: 28px;
+}
+
+.admin-card h3 {
+  color: #d4ff3f;
+  margin-bottom: 10px;
+}
+
+.admin-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.admin-card label {
+  color: #d4dcd2;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-card input,
+.admin-card select {
+  width: 100%;
+  padding: 13px;
+  background: #151a14;
+  color: #f4f5f2;
+  border: 1px solid #39443c;
+  border-radius: 8px;
+  outline: none;
+}
+
+.admin-card input:focus,
+.admin-card select:focus {
+  border-color: #d4ff3f;
+}

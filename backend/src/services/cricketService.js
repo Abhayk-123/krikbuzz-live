@@ -3,7 +3,7 @@ const cricketApi = require("../config/cricketApi");
 
 async function getMatches() {
     const response = await cricketApi.get("/v1/matches", {
-        params: { limit: 20 }
+        params: { limit: 100 }
     });
 
     return response.data;
@@ -21,9 +21,17 @@ async function getScorecard(matchId) {
 
     return response.data;
 }
+async function getDeliveries(matchId) {
+    const response = await cricketApi.get(
+        `/v1/matches/${matchId}/deliveries`
+    );
+
+    return response.data;
+}
 
 module.exports = {
     getMatches,
     getMatchDetails,
-    getScorecard
+    getScorecard,
+    getDeliveries
 };
